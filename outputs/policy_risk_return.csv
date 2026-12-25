@@ -1,0 +1,2 @@
+scenario,borrowers,default_rate,avg_utilisation,incremental_line,incremental_spend,interchange_revenue,expected_loss,net_benefit
+CLI policy eligible,5993,0.1406641081,0.7463267854,182044420,67623284.23,1183407.47,16644625.39,-15461217.91

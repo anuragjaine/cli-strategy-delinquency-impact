@@ -1,0 +1,3 @@
+group,borrowers,pre_delinquency_month_rate,post_delinquency_month_rate,change,next_month_default_rate,descriptive_did_contrast
+Treated proxy (CLI-eligible),5993,0,0,0,0.1406641081,-0.0820871690
+Control proxy (ineligible),24007,0.1326974077,0.2147845767,0.0820871690,0.2413046195,-0.0820871690
