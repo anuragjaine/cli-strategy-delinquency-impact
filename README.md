@@ -1,117 +1,116 @@
-# Credit Line Increase (CLI) Strategy & Delinquency Impact Analysis
+# Can a credit-line increase grow profitable spend without exceeding credit risk?
 
-A reproducible, borrower-level credit-risk analytics project that segments credit-card clients, simulates a targeted credit-line-increase (CLI) policy, and quantifies an illustrative interchange-revenue versus expected-loss trade-off.
+## Recommendation
 
-> **Important:** This is a scenario analysis, not a causal evaluation of a real CLI programme and not a production credit-decision model. The source dataset does not contain actual CLI assignments, before/after credit limits, spend responses, or account vintages.
+**No CLI policy is recommended from this analysis.** The fixed model-assisted rule selected 1,150 holdout accounts and recorded a 14.70% next-month default rate, but its 95% bootstrap interval is 12.67%–16.78%. The upper bound exceeds the **assumed 15% limit**. Its estimated difference from the segment-only rule is −0.48 percentage points, with a 95% interval of −1.19 to +0.18 points; this does not establish a clear improvement.
 
-## Business question
+## Results at a glance
 
-A bank may increase the credit line of customers who have high utilisation but a clean recent repayment record. The commercial opportunity is additional card spend; the risk is that a higher available line may increase loss exposure. This project makes those assumptions explicit and compares risk grades before recommending whether a policy is economically attractive under the stated assumptions.
-
-## Dataset
-
-- **Source:** [UCI Machine Learning Repository — Default of Credit Card Clients](https://archive.ics.uci.edu/dataset/350/defaultofcreditcardclients)
-- **Creator / citation:** Yeh, I.-C. (2009), *Default of Credit Card Clients*, UCI Machine Learning Repository, [doi:10.24432/C55S3H](https://doi.org/10.24432/C55S3H).
-- **Sample:** 30,000 Taiwan credit-card clients; monthly repayment and bill/payment history from April–September 2005; target is default payment in the following month.
-- **Licence:** UCI lists the dataset under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Preserve attribution when redistributing adapted data or results.
-- **Raw data policy:** the original workbook is downloaded by `data/download_data.py` into `data/raw/` and is not committed.
-
-The original field names include `PAY_0`, `PAY_2`, `PAY_3`, `PAY_4`, `PAY_5`, and `PAY_6`—there is no `PAY_1` column in this dataset. `PAY_0` is the most recent month; `PAY_6` is the oldest month in the six-month history. Positive repayment-status values indicate delayed repayment; zero and negative values are treated as non-delinquent for the rule-based analysis.
-
-## Methodology
-
-1. **Preparation:** standardise column names, remove duplicate IDs, handle missing predictor values, recode demographic categories, one-hot encode the categorical labels, and engineer latest/average utilisation, payment-to-bill ratios, number of delayed months, maximum delay, and recent-clean indicators.
-2. **Risk segmentation:**
-   - **Prime:** no delayed month (`PAY > 0`) across the six observed months.
-   - **Standard:** exactly one delayed month and the maximum delay is one month.
-   - **Subprime:** all remaining repayment histories.
-3. **CLI eligibility:** Prime or Standard clients with latest-month utilisation above 70% and no positive repayment-status value in the latest three observed months (`PAY_0`, `PAY_2`, `PAY_3`).
-4. **CLI simulation:** increase the eligible client's credit limit by 25%. Project incremental spend as the incremental line multiplied by six-month average utilisation and a 50% spend-conversion assumption.
-5. **Risk–return:** apply a 1.75% interchange rate to projected incremental spend. Estimate incremental expected loss as segment default rate × incremental credit line × 65% LGD. Stress the eligible-cohort default rate by +0, +1, +2 and +5 percentage points.
-6. **DiD-style diagnostic:** compare average monthly delinquency rates in April–June versus July–September for eligible and ineligible groups. This is deliberately labelled descriptive, not causal (see limitations below).
-
-## Sample findings
-
-The sample outputs in `outputs/` cover 30,000 records, with an overall observed next-month default rate of **22.12%**. Monetary amounts are in **New Taiwan dollars (NT$)**.
-
-### Risk segmentation
-
-| Segment | Borrowers | Portfolio share | Next-month default rate | Average utilisation |
-|---|---:|---:|---:|---:|
-| Prime | 19,931 | 66.44% | 11.71% | 34.0% |
-| Standard | 1,666 | 5.55% | 25.09% | 3.3% |
-| Subprime | 8,403 | 28.01% | 46.22% | 52.0% |
-
-The risk grades separate materially: the Subprime group's observed next-month default rate is about four times the Prime rate.
-
-### Targeted CLI policy
-
-The eligibility rule selects **5,993 clients (19.98% of the sample)**. Under the 25% line-increase and 50% spend-conversion assumptions:
-
-| Metric | Sample estimate |
+| Holdout / model measure | Result |
 |---|---:|
-| Average latest utilisation among eligible clients | 94.77% |
-| Incremental credit line | NT$182.04 million |
-| Projected incremental spend | NT$67.62 million |
-| Interchange revenue at 1.75% | NT$1.18 million |
-| Expected loss at 14.07% default rate and 65% LGD | NT$16.64 million |
-| **Net benefit (interchange less expected loss)** | **−NT$15.46 million** |
+| Logistic regression: AUC / KS / Brier | 0.7529 / 0.4039 / 0.1416 |
+| Behaviour-only model features | 26; no demographics or derived demographic fields |
+| Segment rule: accounts; default rate (95% CI) | 1,265; 15.18% (13.20%–17.15%) |
+| Model rule after recent-late filter: accounts; default rate (95% CI) | 1,150; 14.70% (12.67%–16.78%) |
+| Model-selected composition before exclusion | 1,150 Prime; 0 Standard; 0 Subprime |
+| Model-selected accounts with a late payment in latest 3 months | 0; none excluded |
+| Model minus segment-rule default-rate difference (95% CI) | −0.48 pp (−1.19 to +0.18 pp) |
 
-On an interchange-only basis, this scenario is not economically attractive. This is not a complete customer-profitability result: interest income, fees, funding cost, operating cost, utilisation response, exposure-at-default conversion, and customer lifetime value are not observed here.
+## Main limitations
 
-### Default-rate sensitivity for the eligible group
+- The 15% risk limit and **all economic inputs** (spend turns, revolve share, APR, funding cost, interchange, spend conversion and LGD) are assumptions, not calibrated bank policy parameters.
+- The UCI target is default payment in the following month. It is not annual PD; treating it as an annual-PD proxy likely understates annual risk. Stress results at 1x, 2x and 3x are scenarios, not estimates of annual PD.
+- The data has no actual CLI assignment, credit-line change date or post-increase spend response. No effect of a real CLI is identified.
+- The data describes Taiwan credit-card clients from 2005; the results should not be treated as a current portfolio benchmark.
 
-| Default-rate uplift | Expected loss | Net benefit |
-|---:|---:|---:|
-| +0 pp | NT$16.64m | −NT$15.46m |
-| +1 pp | NT$17.83m | −NT$16.64m |
-| +2 pp | NT$19.01m | −NT$17.83m |
-| +5 pp | NT$22.56m | −NT$21.38m |
+## Business question and dataset
 
-### DiD-style diagnostic (not causal)
+A bank may consider increasing a customer's credit line when utilisation is high and repayment behaviour is satisfactory. The potential return is additional spend and revolve-related income; the risk is additional exposure and loss. This project uses the UCI *Default of Credit Card Clients* dataset to profile repayment behaviour, simulate policy rules, estimate a behavioural PD model, and compare fixed policies on a stratified holdout sample.
 
-The eligible group has a 0.00% monthly delinquency rate in both three-month windows, while the ineligible group moves from 13.27% in April–June to 21.48% in July–September. The descriptive difference-in-differences contrast is **−8.21 percentage points**.
+- **Official source:** [UCI Machine Learning Repository — Default of Credit Card Clients](https://archive.ics.uci.edu/dataset/350/defaultofcreditcardclients).
+- **Citation:** Yeh, I.-C. (2009), *Default of Credit Card Clients*, UCI Machine Learning Repository, DOI: [10.24432/C55S3H](https://doi.org/10.24432/C55S3H).
+- **Sample:** 30,000 clients; six monthly repayment-status, bill and payment fields; next-month default target.
+- **Provenance:** the user manually downloaded the official UCI ZIP and supplied the workbook. It was extracted to `data/raw/default of credit card clients.xls`. The SHA-256 and processing details are in [`outputs/analysis_provenance.md`](outputs/analysis_provenance.md). The raw workbook is ignored by Git and is not committed.
 
-This number must **not** be interpreted as the effect of a CLI. Eligibility itself requires clean repayment status in July–September, which overlaps the post period. The treated group's post-period delinquency outcome is therefore zero by construction. In addition, no account actually receives a measured line increase in this dataset. A credible causal study needs observed treatment timing, an untreated comparison group, pre-treatment outcome history, and a defensible identification strategy (for example, randomised rollout or a policy-threshold design).
+## Risk segmentation
 
-## Charts
+The rule-based segments use the six repayment-status fields (`PAY_0`, `PAY_2`, `PAY_3`, `PAY_4`, `PAY_5`, `PAY_6`):
 
-- `outputs/segment_default_rates.png` — next-month default rate by segment.
-- `outputs/utilisation_distributions.png` — average six-month utilisation distribution (generated when the full pipeline is run).
-- `outputs/risk_return_by_segment.png` — illustrative interchange revenue versus expected loss under a 25% increase for each segment.
-- `outputs/historical_delinquency_trend.png` — historical delinquency rates by month and segment. This is not a vintage curve; the dataset has no account-origination dates.
+- **Prime:** no positive repayment-status value in any of the six months.
+- **Standard:** at least one delayed month, the latest three months (`PAY_0`, `PAY_2`, `PAY_3`) are clean, and the maximum delay is no more than two months.
+- **Subprime:** all remaining repayment histories.
 
-## How to run
+Official-workbook outputs in `outputs/segment_profile.csv`:
+
+| Segment | Accounts | Next-month default rate |
+|---|---:|---:|
+| Prime | 19,931 | 11.71% |
+| Standard | 1,566 | 21.84% |
+| Subprime | 8,503 | 46.57% |
+
+## PD model: credit behaviour only
+
+The logistic regression uses an explicit 26-column allow-list: `LIMIT_BAL`; `PAY_0`, `PAY_2`–`PAY_6`; `BILL_AMT1`–`BILL_AMT6`; `PAY_AMT1`–`PAY_AMT6`; `UTILISATION_LATEST`, `UTILISATION_AVG`; `PAYMENT_TO_BILL_LATEST`, `PAYMENT_TO_BILL_AVG`; `DELAYED_REPAYMENT_COUNT`; `MAX_DELAY`; and `RECENT_CLEAN`.
+
+`AGE`, `SEX`, `EDUCATION`, `MARRIAGE`, and every column derived from those demographics are not in the allow-list and cannot enter the model. `ID` and the target are also excluded. The median imputer and standard scaler are fitted on the training data only. A stratified 75% train / 25% test split uses seed 42. The utilisation and PD thresholds were fixed before evaluating the holdout; no thresholds were tuned on the test set.
+
+Holdout metrics are generated in `outputs/pd_model_metrics.csv`; the decile calibration table is `outputs/pd_model_calibration.csv`.
+
+## Policy comparison and uncertainty
+
+The two policies are evaluated on the same 7,500-account holdout:
+
+1. **Segment rule:** Prime and latest-month utilisation of at least 80%.
+2. **Model rule:** latest-month utilisation of at least 80% and model-predicted next-month PD of at most 15%, followed by a hard exclusion for any positive repayment-status value in the latest three months (`PAY_0`, `PAY_2`, `PAY_3`).
+
+The initial model-selected population and the population after the recent-late exclusion are reported by segment in `outputs/model_policy_selection_audit.csv`. In this run, the model initially selected 1,150 Prime, 0 Standard and 0 Subprime accounts. None had a late payment in the latest three months, so the filter excluded zero accounts; the final model policy remains 1,150 accounts.
+
+The 95% confidence intervals use a paired row bootstrap of the holdout (5,000 replicates; seed 42). The policy intervals are in `outputs/policy_model_comparison.csv`; the paired difference (model-policy rate minus segment-rule rate) is in `outputs/policy_default_rate_difference.csv`. The difference interval crosses zero, so this sample does not demonstrate a clear default-rate improvement. The model-policy point estimate is below 15%, but its confidence interval crosses the assumed 15% cap; therefore neither policy is recommended.
+
+## Policy grid and economics
+
+`outputs/policy_grid.csv` evaluates 45 combinations: three segments, utilisation cut-offs of 50%, 60%, 70%, 80% and 90%, and CLI increases of 10%, 15% and 25%. The grid is exploratory; **no row is marked as recommended**. Do not select a policy solely because its full-sample scenario has the highest total net benefit.
+
+The annual economics function uses one balance and one horizon. The simulated incremental spend amount is treated as an average incremental balance:
+
+- annual interchange revenue = balance × 12 annual spend turns × 1.75% interchange;
+- interest income = balance × 50% revolve share × 15% APR;
+- funding cost = balance × 3% funding cost;
+- expected loss = balance × PD proxy × 65% LGD;
+- net benefit = interchange + interest − funding − expected loss.
+
+The values 12 turns, 50% revolve share, 15% APR, 3% funding cost, 1.75% interchange, 65% LGD and 50% spend conversion are assumptions in `src/config.py` and `outputs/scenario_assumptions.csv`. The one-month default rate is used as the 1x annual-PD proxy, then multiplied by 2x and 3x (capped at 100%). Full-drawdown stress calculates loss on the entire new credit line rather than on the incremental spend balance. These simplifying assumptions are not bank-observed cash flows.
+
+`outputs/sensitivity_tornado.csv` and `outputs/sensitivity_tornado.svg` vary annual spend turns, revolve share, APR, LGD and the PD multiplier one at a time for the model-assisted holdout scenario. This is a sensitivity illustration, not a policy endorsement.
+
+## SQL / pandas parity
+
+`sql/segmentation.sql` implements the same segmentation rules. `src/sql_validation.py` executes it using Python's SQLite library and compares account counts with pandas. All three segment counts match; see `outputs/sql_segmentation_validation.csv`. The SQLite command-line executable was not used.
+
+## Monitoring design for any future experiment
+
+Any future evaluation should start with an approved protocol and a randomised test/control split among independently eligible accounts. Retain the control group and analyse on an intention-to-treat basis. Record assignment dates, actual credit-line changes, and customer-level outcomes. Track monthly:
+
+- 30+ days-past-due rate and roll rates to 60+/90+ DPD;
+- utilisation, incremental spend, average balance and revolve share;
+- realised losses, charge-offs, recoveries and expected-versus-realised loss;
+- interest, interchange, funding cost and net contribution;
+- account closures and attrition.
+
+The monitoring triggers in `outputs/scenario_assumptions.csv` are assumptions: pause if the 30+ DPD gap exceeds 2 percentage points for two consecutive monthly reads, realised loss exceeds 125% of the approved test budget, or incremental spend remains below 50% of forecast after 60 days. These thresholds must be reviewed against a bank's actual baseline and governance before any experiment.
+
+## Reproduce the analysis
+
+Place the official workbook at `data/raw/default of credit card clients.xls`. The downloader is optional when the workbook is already present.
 
 ```bash
-# 1. Create and activate a virtual environment (recommended)
 python -m venv .venv
 # Windows PowerShell: .venv\\Scripts\\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
-
-# 2. Install dependencies
 pip install -r requirements.txt
-
-# 3. Download the original UCI workbook
-python data/download_data.py
-
-# 4. Run the entire pipeline
 python src/run_all.py
+pytest -q
 ```
-
-Each stage can also run independently, in order:
-
-```bash
-python data/download_data.py
-python src/data_prep.py
-python src/segmentation.py
-python src/cli_simulation.py
-python src/risk_return.py
-python src/did_analysis.py
-python src/visualization.py
-```
-
-Run unit tests with `pytest -q`.
 
 ## Repository structure
 
@@ -119,43 +118,15 @@ Run unit tests with `pytest -q`.
 cli-strategy-delinquency-impact/
 ├── README.md
 ├── requirements.txt
+├── pytest.ini
 ├── .gitignore
-├── data/
-│   ├── download_data.py
-│   └── raw/                  # downloaded locally; not committed
-├── src/
-│   ├── config.py
-│   ├── data_prep.py
-│   ├── segmentation.py
-│   ├── cli_simulation.py
-│   ├── risk_return.py
-│   ├── did_analysis.py
-│   ├── visualization.py
-│   └── run_all.py
-├── tests/
-│   └── test_logic.py
-└── outputs/                  # sample tables and charts
+├── .github/workflows/tests.yml
+├── data/                     # raw official workbook is local and ignored
+├── sql/segmentation.sql
+├── src/                      # prep, segmentation, model, policy and reporting
+├── tests/test_logic.py
+└── outputs/                  # generated aggregate tables and charts
 ```
-
-## Assumptions and limitations
-
-- CLI increase is 25% of current credit limit.
-- Projected incremental spend equals incremental line × average historical utilisation × 50% conversion. This is a scenario assumption, not an estimated behavioural response.
-- Interchange is 1.75% of incremental spend; no other revenue or cost components are included.
-- LGD is 65%. Incremental expected loss is calculated on the full incremental line (not expected drawn exposure), which is a deliberately simplified and potentially conservative EAD proxy.
-- The target is next-month default, not a long-horizon PD. Applying it to a line-increase exposure is a horizon simplification.
-- Segment assignment is a transparent heuristic, not a statistically trained scorecard.
-- Historical 2005 Taiwan data should not be treated as a current Indian portfolio benchmark.
-- The DiD-style result is non-causal because the data has no CLI treatment and the eligibility rule uses the post-period repayment status.
-- No vintage analysis is possible without account-opening/origination dates.
-
-## Build-time output provenance
-
-The sample tables and charts were calculated from a 30,000-row CSV mirror carrying the canonical UCI field names and target. The included downloader points to the official UCI workbook; re-run `python src/run_all.py` after downloading it to regenerate outputs from the original workbook. The raw data and borrower-level intermediate files are excluded from version control.
-
-## Tech stack
-
-Python, pandas, NumPy, Matplotlib, requests, xlrd, pytest.
 
 ## Author
 

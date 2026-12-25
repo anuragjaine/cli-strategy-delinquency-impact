@@ -1,4 +1,4 @@
-"""Run the complete CLI strategy analysis after downloading the UCI workbook."""
+"""Run the complete CLI strategy analysis once the official UCI workbook is present."""
 from __future__ import annotations
 
 import sys
@@ -10,9 +10,13 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.data_prep import main as prepare
 from src.segmentation import main as segment
+from src.sql_validation import main as sql_validate
 from src.cli_simulation import main as simulate
 from src.risk_return import main as risk_return
-from src.did_analysis import main as did
+from src.policy_grid import main as policy_grid
+from src.pd_model import main as pd_model
+from src.sensitivity import main as sensitivity
+from src.reporting import main as reporting
 from src.visualization import main as visualise
 
 
@@ -20,9 +24,13 @@ def main() -> None:
     """Execute every project stage in dependency order."""
     prepare()
     segment()
+    sql_validate()
     simulate()
     risk_return()
-    did()
+    policy_grid()
+    pd_model()
+    sensitivity()
+    reporting()
     visualise()
     print("\nPipeline complete. Review the README and outputs/ directory.")
 

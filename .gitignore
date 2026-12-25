@@ -9,6 +9,7 @@ venv/
 /data/raw/
 /data/processed/
 /outputs/cli_simulation_clients.csv
+/outputs/pd_model_test_predictions.csv
 
 # Editors / OS
 .vscode/

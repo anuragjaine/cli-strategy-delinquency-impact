@@ -1,36 +1,51 @@
-# Sample analysis findings
+# Findings summary — official UCI workbook
 
-**Sample size:** 30,000 borrowers. **Overall next-month default rate:** 22.12%. **Currency:** New Taiwan dollars (NT$).
+All results are from the official UCI workbook. Model metrics and policy rates below use a stratified 7,500-account holdout. Amounts in the economics tables are New Taiwan dollars (NT$).
 
-## Risk grades
+## Model performance
 
-- Prime: 19,931 borrowers (66.44%); 11.71% next-month default rate; 34.0% mean six-month utilisation.
-- Standard: 1,666 borrowers (5.55%); 25.09% next-month default rate; 3.3% mean six-month utilisation.
-- Subprime: 8,403 borrowers (28.01%); 46.22% next-month default rate; 52.0% mean six-month utilisation.
+- Logistic regression used 26 explicitly allow-listed credit-behaviour features; no demographic or derived demographic fields were included.
+- Train / test: 22,500 / 7,500; stratified split; seed 42.
+- AUC-ROC: 0.752919.
+- KS: 0.403884.
+- Brier score: 0.141565.
 
-## Targeted CLI policy
+## Model-policy selection audit
 
-The 25% CLI policy selects 5,993 borrowers (19.98% of the sample): Prime/Standard, latest utilisation above 70%, and clean repayment status in the latest three months. Eligible borrowers have a 14.07% observed next-month default rate and 74.63% average utilisation across the six months.
+Before recent-late exclusion, 1,150 accounts met the fixed model policy (latest utilisation >=80%, predicted next-month PD <=15%):
 
-- Incremental line: NT$182.04m
-- Projected incremental spend: NT$67.62m
-- Interchange revenue at 1.75%: NT$1.18m
-- Expected loss at 65% LGD: NT$16.64m
-- Net benefit: **−NT$15.46m**
+| Segment | Selected accounts | Late payment in latest 3 months |
+|---|---:|---:|
+| Prime | 1,150 | 0 |
+| Standard | 0 | 0 |
+| Subprime | 0 | 0 |
+| **Total** | **1,150** | **0** |
 
-## Sensitivity
+The policy excludes any selected borrower with a positive repayment-status value in PAY_0, PAY_2 or PAY_3. Since no selected account had a recent late payment, zero accounts were removed. The final model-policy cohort remains 1,150 accounts.
 
-| Default-rate uplift | Net benefit |
-|---:|---:|
-| 0 pp | −NT$15.46m |
-| +1 pp | −NT$16.64m |
-| +2 pp | −NT$17.83m |
-| +5 pp | −NT$21.38m |
+## Holdout policy rates and 95% bootstrap intervals
 
-## DiD-style diagnostic
+| Policy | Accounts | Observed next-month default | 95% paired-bootstrap interval |
+|---|---:|---:|---:|
+| Prime segment rule; utilisation >=80% | 1,265 | 15.1779% | 13.1999%–17.1501% |
+| Model PD <=15%; utilisation >=80%; recent-clean | 1,150 | 14.6957% | 12.6671%–16.7827% |
 
-The descriptive difference-in-differences contrast is −8.21 percentage points: eligible-group monthly delinquency change is 0.00 pp and ineligible-group change is +8.21 pp. This is not a causal estimate because eligibility is defined using the same July–September repayment window used as the post period; the treated group's zero post-period delinquency is mechanical by construction. The dataset contains no observed CLI event or treatment assignment.
+Model-policy minus segment-rule difference: **−0.4822 percentage points**; 95% paired-bootstrap interval: **−1.1899 to +0.1805 percentage points** (5,000 replicates; seed 42). The interval crosses zero. The model-policy point estimate is below the assumed 15% cap, but its upper confidence bound is above it. The segment-rule point estimate is also above the cap. Therefore, no policy is recommended from this holdout.
 
-## Assumptions
+## Segments
 
-25% line increase; 50% incremental-spend conversion; 1.75% interchange; 65% LGD; expected loss calculated as observed next-month default rate × full incremental line × LGD. These are scenario assumptions, not bank-observed economics. The simplified loss calculation and interchange-only revenue should not be used for a real credit policy without further data.
+| Segment | Accounts | Next-month default rate |
+|---|---:|---:|
+| Prime | 19,931 | 11.7104% |
+| Standard | 1,566 | 21.8391% |
+| Subprime | 8,503 | 46.5718% |
+
+## Economics and risk assumptions
+
+For the model-assisted holdout cohort, illustrative net benefit is NT$0.877m at 1x PD proxy, NT$0.352m at 2x and −NT$0.174m at 3x. Under full drawdown of the new limit, net benefit is approximately NT$0.049m at 1x and −NT$2.657m at 3x.
+
+The 15% cap and all economic inputs are assumptions. The one-month default label is used as an annual-PD proxy because annual outcome data is unavailable; this likely understates annual risk. The dataset contains no actual CLI assignment or post-increase behaviour, so no effect of a real CLI is identified.
+
+## Policy grid
+
+The 45-row full-sample grid is exploratory only. No row is marked as recommended. It is not used to tune the logistic model or its holdout policy thresholds.
