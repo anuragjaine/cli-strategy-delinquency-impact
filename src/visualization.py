@@ -1,4 +1,4 @@
-"""Create presentation-ready charts from the generated analysis tables."""
+"""Create presentation-ready charts from generated analysis tables."""
 from __future__ import annotations
 
 import sys
@@ -12,7 +12,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.config import OUTPUT_DIR, PAYMENT_STATUS_COLS, SEGMENT_ORDER
+from src.config import OUTPUT_DIR, SEGMENT_ORDER
 
 
 def _save(fig: plt.Figure, filename: str) -> None:
@@ -22,7 +22,7 @@ def _save(fig: plt.Figure, filename: str) -> None:
 
 
 def make_charts(data: pd.DataFrame) -> None:
-    """Write default-rate, utilisation, risk-return and delinquency-trend plots."""
+    """Write segment-default, utilisation and risk-return plots."""
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     profile = data.groupby("RISK_SEGMENT").agg(
         default_rate=("DEFAULT", "mean"),
@@ -50,7 +50,8 @@ def make_charts(data: pd.DataFrame) -> None:
 
     risk_path = OUTPUT_DIR / "risk_return_by_segment.csv"
     if risk_path.exists():
-        risk = pd.read_csv(risk_path).set_index("scenario").reindex(SEGMENT_ORDER)
+        risk = pd.read_csv(risk_path)
+        risk = risk.loc[risk["pd_multiplier"] == "1x"].set_index("scenario").reindex(SEGMENT_ORDER)
         fig, ax = plt.subplots(figsize=(8.5, 4.8))
         x = np.arange(len(risk))
         width = 0.36
@@ -64,26 +65,12 @@ def make_charts(data: pd.DataFrame) -> None:
         ax.legend(frameon=False)
         _save(fig, "risk_return_by_segment.png")
 
-    # Month order in the original file is reversed; restore April -> September.
-    month_columns = ["PAY_6", "PAY_5", "PAY_4", "PAY_3", "PAY_2", "PAY_0"]
-    month_names = ["Apr", "May", "Jun", "Jul", "Aug", "Sep"]
-    fig, ax = plt.subplots(figsize=(8, 4.8))
-    for segment in SEGMENT_ORDER:
-        subset = data.loc[data["RISK_SEGMENT"] == segment, month_columns]
-        rates = subset.gt(0).mean(axis=0) * 100
-        ax.plot(month_names, rates.values, marker="o", label=segment)
-    ax.set_title("Historical monthly delinquency rate by risk segment")
-    ax.set_ylabel("Share of borrowers with a positive delay status (%)")
-    ax.set_xlabel("Observed month in 2005")
-    ax.legend(frameon=False)
-    _save(fig, "historical_delinquency_trend.png")
-
 
 def main() -> None:
-    """Read the simulated client data and create all charts."""
+    """Read simulated client data and create charts."""
     path = OUTPUT_DIR / "cli_simulation_clients.csv"
     if not path.exists():
-        raise FileNotFoundError("Run `python src/cli_simulation.py` first.")
+        raise FileNotFoundError("Run python src/cli_simulation.py first.")
     make_charts(pd.read_csv(path))
     print(f"Charts saved under {OUTPUT_DIR}")
 

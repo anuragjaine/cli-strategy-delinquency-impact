@@ -1,36 +1,31 @@
-# Sample analysis findings
+# Findings summary — official UCI workbook
 
-**Sample size:** 30,000 borrowers. **Overall next-month default rate:** 22.12%. **Currency:** New Taiwan dollars (NT$).
+All values below are generated in the \`outputs/\` tables. Amounts are New Taiwan dollars (NT$).
 
-## Risk grades
+## Data and segments
 
-- Prime: 19,931 borrowers (66.44%); 11.71% next-month default rate; 34.0% mean six-month utilisation.
-- Standard: 1,666 borrowers (5.55%); 25.09% next-month default rate; 3.3% mean six-month utilisation.
-- Subprime: 8,403 borrowers (28.01%); 46.22% next-month default rate; 52.0% mean six-month utilisation.
+- 30,000 borrowers; overall next-month default rate: 22.12%.
+- Prime: 19,931 borrowers; 11.71% next-month default rate.
+- Standard: 1,566 borrowers; 21.84% next-month default rate.
+- Subprime: 8,503 borrowers; 46.57% next-month default rate.
 
-## Targeted CLI policy
+## Risk-constrained policy grid candidate
 
-The 25% CLI policy selects 5,993 borrowers (19.98% of the sample): Prime/Standard, latest utilisation above 70%, and clean repayment status in the latest three months. Eligible borrowers have a 14.07% observed next-month default rate and 74.63% average utilisation across the six months.
+The 45-row policy grid marks Prime borrowers with latest utilisation >=80% and a 10% CLI as the conservative sample candidate. It selects 5,100 borrowers, has a 14.65% next-month default proxy against the illustrative 15% risk limit, and produces NT$3.66m net benefit at 1x. This falls to NT$1.48m at 2x and -NT$0.70m at 3x PD proxy. Full-drawdown net is NT$0.19m at 1x and -NT$11.12m at 3x.
 
-- Incremental line: NT$182.04m
-- Projected incremental spend: NT$67.62m
-- Interchange revenue at 1.75%: NT$1.18m
-- Expected loss at 65% LGD: NT$16.64m
-- Net benefit: **−NT$15.46m**
+The same segment rule selects 1,265 accounts on the 7,500-account holdout, where the observed default rate is 15.18%, slightly above the 15% proxy limit. It is therefore not recommended for deployment as a segment-only rule.
 
-## Sensitivity
+## PD model and holdout policy comparison
 
-| Default-rate uplift | Net benefit |
-|---:|---:|
-| 0 pp | −NT$15.46m |
-| +1 pp | −NT$16.64m |
-| +2 pp | −NT$17.83m |
-| +5 pp | −NT$21.38m |
+- Logistic regression: AUC-ROC 0.7562; KS 0.4026; Brier score 0.1410 (7,500-account holdout).
+- Model-assisted policy (latest utilisation >=80%, predicted next-month PD <=15%): 937 test accounts; observed next-month default 13.66%; mean model PD 12.50%.
+- Model-assisted holdout net benefit: NT$0.809m at 1x, NT$0.377m at 2x and -NT$0.055m at 3x PD proxy.
+- Full-drawdown net: NT$0.122m at 1x and -NT$2.115m at 3x PD proxy.
 
-## DiD-style diagnostic
+## SQL parity
 
-The descriptive difference-in-differences contrast is −8.21 percentage points: eligible-group monthly delinquency change is 0.00 pp and ineligible-group change is +8.21 pp. This is not a causal estimate because eligibility is defined using the same July–September repayment window used as the post period; the treated group's zero post-period delinquency is mechanical by construction. The dataset contains no observed CLI event or treatment assignment.
+SQL and pandas account counts match exactly: Prime 19,931; Standard 1,566; Subprime 8,503. See \`sql_segmentation_validation.csv\`.
 
-## Assumptions
+## Interpretation
 
-25% line increase; 50% incremental-spend conversion; 1.75% interchange; 65% LGD; expected loss calculated as observed next-month default rate × full incremental line × LGD. These are scenario assumptions, not bank-observed economics. The simplified loss calculation and interchange-only revenue should not be used for a real credit policy without further data.
+The proposed model-assisted rule is a candidate for a randomised, controlled test only, not a production recommendation. Its 15% risk limit applies to a next-month PD proxy, not true annual PD. Scenario revenues, APR, revolve share, funding cost, spend conversion and LGD are assumptions. The dataset contains no actual CLI treatment, so no causal CLI effect is estimated.

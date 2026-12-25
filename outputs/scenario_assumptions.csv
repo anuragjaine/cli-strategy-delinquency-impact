@@ -1,0 +1,26 @@
+assumption,value,unit,interpretation
+baseline_cli_increase_pct,0.25,share,Baseline illustrative simulation.
+policy_grid_cli_increases,0.1;0.15;0.25,shares,Grid assumptions.
+policy_grid_utilisation_cutoffs,0.5;0.6;0.7;0.8;0.9,shares,Grid assumptions on latest utilisation.
+spend_conversion,0.5,share,Assumed conversion from line/utilisation to incremental spend balance.
+annual_spend_turns,12,turns/year,Assumed annual transaction turns.
+revolve_share,0.5,share,Assumed fraction of incremental balance revolving.
+apr,0.15,annual rate,Assumed annual percentage rate.
+funding_cost,0.03,annual rate,Assumed funding cost.
+interchange_rate,0.0175,share of annual spend,Assumed interchange rate.
+loss_given_default,0.65,share,Assumed LGD.
+risk_limit_pd,0.15,next-month PD proxy,Illustrative risk cap; not a validated annual PD appetite.
+pd_multipliers,1;2;3,multipliers,Stress multipliers; capped at 100%.
+model_utilisation_cutoff,0.8,share,Latest utilisation threshold in holdout policy comparison.
+model_cli_increase_pct,0.1,share,Assumed initial increase in holdout policy comparison.
+model_test_size,0.25,share,Stratified holdout fraction.
+random_state,42,integer,Reproducibility seed.
+pilot_treatment_share,0.5,share,Illustrative randomised treatment allocation; matched holdout receives the remainder.
+pilot_control_share,0.5,share,Illustrative randomised control allocation.
+stop_30dpd_gap,0.02,percentage-point share,Pause if treatment exceeds control by this amount.
+stop_30dpd_consecutive_reads,2,monthly reads,Required consecutive breaches before a pause.
+stop_realised_loss_budget_multiple,1.25,multiple,Pause if realised loss exceeds this share of approved test budget.
+stop_spend_realisation_floor,0.5,share of forecast,Spend realisation floor for the review point.
+stop_spend_review_days,60,days,Timing for the spend realisation review.
+minimum_monitoring_months,6,months,Lower end of recommended follow-up window.
+extended_monitoring_months,12,months,Upper end of recommended follow-up window.

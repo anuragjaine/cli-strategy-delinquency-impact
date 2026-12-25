@@ -1,0 +1,2 @@
+model,train_accounts,test_accounts,feature_count,random_state,test_size,auc_roc,ks,brier_score
+Logistic regression,22500,7500,40,42,0.25,0.7561891016085395,0.4026469370816078,0.1410246201557153
