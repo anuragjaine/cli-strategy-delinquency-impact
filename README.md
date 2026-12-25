@@ -1,167 +1,132 @@
-# Can a credit-line increase grow profitable spend without breaching credit risk?
+# Can a credit-line increase grow profitable spend without exceeding credit risk?
 
 ## Recommendation
 
-**Do not launch a broad segment-only credit-line-increase (CLI) policy from this analysis.** For a controlled test only, use a conservative model-assisted eligibility rule: latest-month utilisation of at least 80%, predicted next-month default probability no higher than the illustrative 15% risk limit, and an initial 10% credit-line increase. Randomise eligible accounts into test and control groups and retain the control group throughout monitoring.
+**No CLI policy is recommended from this analysis.** The fixed model-assisted rule selected 1,150 holdout accounts and recorded a 14.70% next-month default rate, but its 95% bootstrap interval is 12.67%–16.78%. The upper bound exceeds the **assumed 15% limit**. Its estimated difference from the segment-only rule is −0.48 percentage points, with a 95% interval of −1.19 to +0.18 points; this does not establish a clear improvement.
 
-On the held-out test sample, the model-assisted rule selected 937 of 7,500 accounts (12.49%), with a 13.66% observed next-month default rate and 12.50% mean predicted PD. This was below the 15% risk limit proxy. The comparable Prime-segment rule selected 1,265 accounts but had a 15.18% observed default rate on the same holdout, slightly above the limit. This is a pilot hypothesis, not a production approval: the PD target is next-month default, not annual PD, and the model has not been validated on a current bank portfolio.
+## Results at a glance
 
-## Headline results
-
-All money amounts are in New Taiwan dollars (NT$). The values below come from generated files in outputs/.
-
-| Measure | Official-workbook result |
+| Holdout / model measure | Result |
 |---|---:|
-| UCI borrowers processed | 30,000 |
-| Logistic regression holdout AUC / KS | 0.7562 / 0.4026 |
-| Model-assisted holdout policy | 937 of 7,500 accounts (12.49%) |
-| Observed next-month default in model-assisted cohort | 13.66% (15% proxy limit) |
-| Mean model PD in model-assisted cohort | 12.50% |
-| Net benefit at 1x / 2x / 3x PD proxy | NT$0.809m / NT$0.377m / −NT$0.055m |
-| Full-drawdown net at 1x / 3x PD proxy | NT$0.122m / −NT$2.115m |
+| Logistic regression: AUC / KS / Brier | 0.7529 / 0.4039 / 0.1416 |
+| Behaviour-only model features | 26; no demographics or derived demographic fields |
+| Segment rule: accounts; default rate (95% CI) | 1,265; 15.18% (13.20%–17.15%) |
+| Model rule after recent-late filter: accounts; default rate (95% CI) | 1,150; 14.70% (12.67%–16.78%) |
+| Model-selected composition before exclusion | 1,150 Prime; 0 Standard; 0 Subprime |
+| Model-selected accounts with a late payment in latest 3 months | 0; none excluded |
+| Model minus segment-rule default-rate difference (95% CI) | −0.48 pp (−1.19 to +0.18 pp) |
 
 ## Main limitations
 
-- The UCI data contains no actual CLI assignment, line-change date, spend response, or control group. No causal treatment effect can be estimated; this project does not estimate the causal impact of a CLI.
-- The target is default in the following month. It is used as an annual-PD proxy only to make an illustrative scenario calculation possible; this likely understates annual risk. The project therefore shows 1x, 2x and 3x PD sensitivities, capped at 100%.
-- Revenue, interest, funding, spend conversion, revolve share, APR, interchange and LGD are assumptions, not bank-observed economics. The incremental-spend amount is treated as an average incremental balance. A separate full-drawdown stress applies loss to the entire new credit line.
-- The data describes Taiwan credit-card clients in 2005. It is not a current Indian credit-card portfolio or a direct benchmark for an American Express risk decision.
-- No account-origination dates are available, so account-age cohorts cannot be constructed.
+- The 15% risk limit and **all economic inputs** (spend turns, revolve share, APR, funding cost, interchange, spend conversion and LGD) are assumptions, not calibrated bank policy parameters.
+- The UCI target is default payment in the following month. It is not annual PD; treating it as an annual-PD proxy likely understates annual risk. Stress results at 1x, 2x and 3x are scenarios, not estimates of annual PD.
+- The data has no actual CLI assignment, credit-line change date or post-increase spend response. No effect of a real CLI is identified.
+- The data describes Taiwan credit-card clients from 2005; the results should not be treated as a current portfolio benchmark.
 
-## Business question and context
+## Business question and dataset
 
-A bank may offer a higher credit line to customers with high utilisation and a satisfactory repayment record. The opportunity is additional spend and revolve-related income; the risk is additional credit exposure and expected loss. The project compares transparent repayment-history segments, tests candidate CLI rules, applies a consistent annualised scenario-economics calculation, and evaluates a logistic-regression PD model on a held-out sample.
+A bank may consider increasing a customer's credit line when utilisation is high and repayment behaviour is satisfactory. The potential return is additional spend and revolve-related income; the risk is additional exposure and loss. This project uses the UCI *Default of Credit Card Clients* dataset to profile repayment behaviour, simulate policy rules, estimate a behavioural PD model, and compare fixed policies on a stratified holdout sample.
 
-## Dataset and provenance
+- **Official source:** [UCI Machine Learning Repository — Default of Credit Card Clients](https://archive.ics.uci.edu/dataset/350/defaultofcreditcardclients).
+- **Citation:** Yeh, I.-C. (2009), *Default of Credit Card Clients*, UCI Machine Learning Repository, DOI: [10.24432/C55S3H](https://doi.org/10.24432/C55S3H).
+- **Sample:** 30,000 clients; six monthly repayment-status, bill and payment fields; next-month default target.
+- **Provenance:** the user manually downloaded the official UCI ZIP and supplied the workbook. It was extracted to `data/raw/default of credit card clients.xls`. The SHA-256 and processing details are in [`outputs/analysis_provenance.md`](outputs/analysis_provenance.md). The raw workbook is ignored by Git and is not committed.
 
-- **Source:** UCI Machine Learning Repository — Default of Credit Card Clients.
-- **Citation:** Yeh, I.-C. (2009), *Default of Credit Card Clients*, UCI Machine Learning Repository, DOI: 10.24432/C55S3H.
-- **Data:** 30,000 Taiwan credit-card clients; six monthly repayment-status, bill and payment fields; target is default in the following month.
-- **Workbook:** the user manually downloaded the official UCI ZIP and supplied it. The workbook was extracted to data/raw/default of credit card clients.xls. The raw workbook is excluded from Git.
-- **Reproducibility:** outputs/analysis_provenance.md records the manual-download provenance and workbook checksum. No GitHub mirror or substitute dataset was used for the current outputs.
+## Risk segmentation
 
-The original field names are PAY_0, PAY_2, PAY_3, PAY_4, PAY_5 and PAY_6—there is no PAY_1. Positive repayment-status values indicate delayed repayment; zero and negative values are treated as non-delinquent for the rule-based analysis. The UCI workbook has a descriptive first row and its actual field names on the next row; the loader skips the descriptive row.
+The rule-based segments use the six repayment-status fields (`PAY_0`, `PAY_2`, `PAY_3`, `PAY_4`, `PAY_5`, `PAY_6`):
 
-## Methodology
+- **Prime:** no positive repayment-status value in any of the six months.
+- **Standard:** at least one delayed month, the latest three months (`PAY_0`, `PAY_2`, `PAY_3`) are clean, and the maximum delay is no more than two months.
+- **Subprime:** all remaining repayment histories.
 
-### 1. Data preparation and features
+Official-workbook outputs in `outputs/segment_profile.csv`:
 
-The pipeline normalises column names, removes duplicate IDs, fills missing predictor values with medians (or category modes), and preserves the target without imputation. It engineers latest and average bill-to-limit utilisation, payment-to-bill ratios, number of delayed repayment months, maximum delay, and a recent-clean indicator. Demographic categories are labelled and one-hot encoded for downstream modelling. ID is excluded from the PD model.
+| Segment | Accounts | Next-month default rate |
+|---|---:|---:|
+| Prime | 19,931 | 11.71% |
+| Standard | 1,566 | 21.84% |
+| Subprime | 8,503 | 46.57% |
 
-### 2. Repayment-history risk segments
+## PD model: credit behaviour only
 
-The segmentation logic is intentionally rule-based:
+The logistic regression uses an explicit 26-column allow-list: `LIMIT_BAL`; `PAY_0`, `PAY_2`–`PAY_6`; `BILL_AMT1`–`BILL_AMT6`; `PAY_AMT1`–`PAY_AMT6`; `UTILISATION_LATEST`, `UTILISATION_AVG`; `PAYMENT_TO_BILL_LATEST`, `PAYMENT_TO_BILL_AVG`; `DELAYED_REPAYMENT_COUNT`; `MAX_DELAY`; and `RECENT_CLEAN`.
 
-- **Prime:** no positive repayment-status value in any of the six observed months.
-- **Standard:** at least one delayed month, the latest three months (PAY_0, PAY_2, PAY_3) are clean, and maximum observed delay is no more than two months.
-- **Subprime:** all remaining borrowers.
+`AGE`, `SEX`, `EDUCATION`, `MARRIAGE`, and every column derived from those demographics are not in the allow-list and cannot enter the model. `ID` and the target are also excluded. The median imputer and standard scaler are fitted on the training data only. A stratified 75% train / 25% test split uses seed 42. The utilisation and PD thresholds were fixed before evaluating the holdout; no thresholds were tuned on the test set.
 
-Official-workbook results in outputs/segment_profile.csv:
+Holdout metrics are generated in `outputs/pd_model_metrics.csv`; the decile calibration table is `outputs/pd_model_calibration.csv`.
 
-- Prime: 19,931 borrowers; 11.71% next-month default rate.
-- Standard: 1,566 borrowers; 21.84% next-month default rate.
-- Subprime: 8,503 borrowers; 46.57% next-month default rate.
+## Policy comparison and uncertainty
 
-The Standard rule allows a resolved historical delay; it avoids classifying borrowers as Subprime solely because of one old late month when recent repayment is clean.
+The two policies are evaluated on the same 7,500-account holdout:
 
-### 3. CLI simulation and policy grid
+1. **Segment rule:** Prime and latest-month utilisation of at least 80%.
+2. **Model rule:** latest-month utilisation of at least 80% and model-predicted next-month PD of at most 15%, followed by a hard exclusion for any positive repayment-status value in the latest three months (`PAY_0`, `PAY_2`, `PAY_3`).
 
-The baseline simulation applies a 25% line increase to Prime/Standard borrowers with latest-month utilisation above 70% and clean repayment over the latest three months. It is an assumed policy, not an observed bank intervention.
+The initial model-selected population and the population after the recent-late exclusion are reported by segment in `outputs/model_policy_selection_audit.csv`. In this run, the model initially selected 1,150 Prime, 0 Standard and 0 Subprime accounts. None had a late payment in the latest three months, so the filter excluded zero accounts; the final model policy remains 1,150 accounts.
 
-The policy grid evaluates 45 scenarios: utilisation cut-offs of 50%, 60%, 70%, 80% and 90%, CLI increases of 10%, 15% and 25%, and each of the three risk segments. For each combination it saves account count, default-rate proxy, incremental credit line, incremental spend balance, economics, break-even PD, and base/2x/3x and full-drawdown stress results in outputs/policy_grid.csv.
+The 95% confidence intervals use a paired row bootstrap of the holdout (5,000 replicates; seed 42). The policy intervals are in `outputs/policy_model_comparison.csv`; the paired difference (model-policy rate minus segment-rule rate) is in `outputs/policy_default_rate_difference.csv`. The difference interval crosses zero, so this sample does not demonstrate a clear default-rate improvement. The model-policy point estimate is below 15%, but its confidence interval crosses the assumed 15% cap; therefore neither policy is recommended.
 
-The grid's conservative Prime candidate is a 10% line increase for borrowers with latest-month utilisation of at least 80%. It selects 5,100 borrowers in the full sample, with a 14.65% observed next-month default proxy and NT$3.66m net benefit at 1x. Its net benefit falls to −NT$0.70m at 3x. This is a grid candidate only; on the holdout sample the corresponding Prime/utilisation rule recorded a 15.18% default rate and breached the 15% proxy limit. The final pilot recommendation therefore uses the model-PD gate described above.
+## Policy grid and economics
 
-### 4. Annual economics on a consistent balance basis
+`outputs/policy_grid.csv` evaluates 45 combinations: three segments, utilisation cut-offs of 50%, 60%, 70%, 80% and 90%, and CLI increases of 10%, 15% and 25%. The grid is exploratory; **no row is marked as recommended**. Do not select a policy solely because its full-sample scenario has the highest total net benefit.
 
-src/risk_return.py exposes the economics(balance, pd_annual, ...) calculation. Balance is the simulated incremental-spend amount, treated as an average incremental balance:
+The annual economics function uses one balance and one horizon. The simulated incremental spend amount is treated as an average incremental balance:
 
-- Annual interchange revenue = balance × 12 annual spend turns × 1.75% interchange.
-- Interest income = balance × 50% revolve share × 15% APR.
-- Funding cost = balance × 3% funding cost.
-- Expected loss = balance × PD proxy × 65% LGD.
-- Net benefit = interchange + interest − funding − expected loss.
-- Break-even PD = (interchange + interest − funding) / (balance × LGD).
+- annual interchange revenue = balance × 12 annual spend turns × 1.75% interchange;
+- interest income = balance × 50% revolve share × 15% APR;
+- funding cost = balance × 3% funding cost;
+- expected loss = balance × PD proxy × 65% LGD;
+- net benefit = interchange + interest − funding − expected loss.
 
-The 12 annual spend turns, 50% revolve share, 15% APR, 3% funding cost, 1.75% interchange and 65% LGD are illustrative assumptions from src/config.py; they are not estimated from UCI. The observed next-month default rate is used as the 1x annual-PD proxy, with 2x and 3x stresses capped at 100%. For full-drawdown stress, expected loss is calculated on the entire new credit line rather than the incremental spend balance.
+The values 12 turns, 50% revolve share, 15% APR, 3% funding cost, 1.75% interchange, 65% LGD and 50% spend conversion are assumptions in `src/config.py` and `outputs/scenario_assumptions.csv`. The one-month default rate is used as the 1x annual-PD proxy, then multiplied by 2x and 3x (capped at 100%). Full-drawdown stress calculates loss on the entire new credit line rather than on the incremental spend balance. These simplifying assumptions are not bank-observed cash flows.
 
-Generated economics are in outputs/risk_return_by_segment.csv, outputs/policy_risk_return.csv and outputs/policy_sensitivity.csv. One-at-a-time sensitivity to spend turns, revolve share, APR, LGD and PD is shown in outputs/sensitivity_tornado.csv and outputs/sensitivity_tornado.svg (the pipeline also generates a PNG).
+`outputs/sensitivity_tornado.csv` and `outputs/sensitivity_tornado.svg` vary annual spend turns, revolve share, APR, LGD and the PD multiplier one at a time for the model-assisted holdout scenario. This is a sensitivity illustration, not a policy endorsement.
 
-### 5. SQL / pandas parity
+## SQL / pandas parity
 
-sql/segmentation.sql implements the same segment rules in SQL. src/sql_validation.py executes it against the cleaned client table using Python's built-in SQLite engine and compares the resulting segment account counts with pandas. All three counts match exactly; the generated comparison is outputs/sql_segmentation_validation.csv. The SQLite command-line executable was not present in the build environment, so execution used the SQLite library via Python rather than the sqlite3 shell.
+`sql/segmentation.sql` implements the same segmentation rules. `src/sql_validation.py` executes it using Python's SQLite library and compares account counts with pandas. All three segment counts match; see `outputs/sql_segmentation_validation.csv`. The SQLite command-line executable was not used.
 
-### 6. Logistic-regression PD model
+## Monitoring design for any future experiment
 
-The model uses 40 numeric/boolean feature columns and excludes both ID and DEFAULT. It uses a stratified 75% train / 25% test split with random_state=42, a standard scaler and logistic regression. The holdout results are written to:
+Any future evaluation should start with an approved protocol and a randomised test/control split among independently eligible accounts. Retain the control group and analyse on an intention-to-treat basis. Record assignment dates, actual credit-line changes, and customer-level outcomes. Track monthly:
 
-- outputs/pd_model_metrics.csv — AUC-ROC, KS and Brier score.
-- outputs/pd_model_calibration.csv — ten-bin calibration table.
-- outputs/policy_model_comparison.csv — segment-rule versus model-PD eligibility on the same test set.
-- The borrower-level intermediate file outputs/pd_model_test_predictions.csv is generated locally for reproducibility but excluded from Git. outputs/cli_simulation_clients.csv and the raw workbook are also excluded from version control.
+- 30+ days-past-due rate and roll rates to 60+/90+ DPD;
+- utilisation, incremental spend, average balance and revolve share;
+- realised losses, charge-offs, recoveries and expected-versus-realised loss;
+- interest, interchange, funding cost and net contribution;
+- account closures and attrition.
 
-The model-PD policy requires latest-month utilisation of at least 80% and predicted next-month PD at or below 15%. The observed holdout default rate is reported alongside mean predicted PD; the threshold is a risk guardrail assumption, not a validated bank risk appetite.
+The monitoring triggers in `outputs/scenario_assumptions.csv` are assumptions: pause if the 30+ DPD gap exceeds 2 percentage points for two consecutive monthly reads, realised loss exceeds 125% of the approved test budget, or incremental spend remains below 50% of forecast after 60 days. These thresholds must be reviewed against a bank's actual baseline and governance before any experiment.
 
-## Monitoring plan for a controlled test
+## Reproduce the analysis
 
-Before any rollout, define eligibility using a frozen model version and randomise eligible accounts into test and control groups within risk and utilisation bands (the illustrative allocation in outputs/scenario_assumptions.csv is 50% treatment / 50% holdout). Keep credit-line changes and assignment dates in the experiment log, and compare groups on an intention-to-treat basis. Do not replace the holdout with a before/after comparison.
+Place the official workbook at `data/raw/default of credit card clients.xls`. The downloader is optional when the workbook is already present.
 
-Track monthly, by treatment and control cohort:
-
-- 30+ days-past-due rate and roll rates into 60+/90+ DPD.
-- Utilisation, incremental spend, average incremental balance and revolve share.
-- Net loss rate, charge-offs, recoveries and expected-versus-realised loss.
-- Interest income, interchange, funding cost and net contribution.
-- Account closures and attrition.
-
-Illustrative stop rules (all thresholds are assumptions to be calibrated to the bank's baseline and risk appetite before launch; see outputs/scenario_assumptions.csv): pause new increases if 30+ DPD exceeds control by more than 2 percentage points for two consecutive monthly reads; pause if realised loss exceeds 125% of the approved test budget; or pause if incremental spend remains below 50% of forecast after 60 days. Review attrition and profitability together; do not optimise for spend alone. Follow customers for 6–12 months to assess delayed credit losses.
-
-## How to run
-
-Place the official workbook at data/raw/default of credit card clients.xls. The downloader is optional; it is not needed when the workbook is already present.
-
-    python -m venv .venv
-    # Windows PowerShell: .venv/Scripts/Activate.ps1
-    # macOS/Linux: source .venv/bin/activate
-    pip install -r requirements.txt
-    python src/run_all.py
-    pytest -q
-
-To download the official workbook yourself in a fresh clone, run python data/download_data.py once, then python src/run_all.py.
+```bash
+python -m venv .venv
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python src/run_all.py
+pytest -q
+```
 
 ## Repository structure
 
-    cli-strategy-delinquency-impact/
-    ├── README.md
-    ├── requirements.txt
-    ├── pytest.ini
-    ├── .gitignore
-    ├── .github/workflows/tests.yml
-    ├── data/
-    │   ├── download_data.py
-    │   └── raw/                         # official workbook locally; ignored by Git
-    ├── sql/
-    │   └── segmentation.sql
-    ├── src/
-    │   ├── config.py
-    │   ├── data_prep.py
-    │   ├── segmentation.py
-    │   ├── cli_simulation.py
-    │   ├── risk_return.py
-    │   ├── policy_grid.py
-    │   ├── sensitivity.py
-    │   ├── sql_validation.py
-    │   ├── pd_model.py
-    │   ├── reporting.py
-    │   ├── visualization.py
-    │   └── run_all.py
-    ├── tests/
-    │   └── test_logic.py
-    └── outputs/                         # regenerated summaries, tables and charts
-
-## Tech stack
-
-Python, pandas, NumPy, scikit-learn, Matplotlib, SQLite, xlrd / LibreOffice fallback, pytest.
+```text
+cli-strategy-delinquency-impact/
+├── README.md
+├── requirements.txt
+├── pytest.ini
+├── .gitignore
+├── .github/workflows/tests.yml
+├── data/                     # raw official workbook is local and ignored
+├── sql/segmentation.sql
+├── src/                      # prep, segmentation, model, policy and reporting
+├── tests/test_logic.py
+└── outputs/                  # generated aggregate tables and charts
+```
 
 ## Author
 

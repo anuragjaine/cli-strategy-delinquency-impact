@@ -1,4 +1,4 @@
-"""Run the full analysis once the official UCI workbook is present."""
+"""Run the complete CLI strategy analysis once the official UCI workbook is present."""
 from __future__ import annotations
 
 import sys
@@ -14,22 +14,22 @@ from src.sql_validation import main as sql_validate
 from src.cli_simulation import main as simulate
 from src.risk_return import main as risk_return
 from src.policy_grid import main as policy_grid
-from src.sensitivity import main as sensitivity
 from src.pd_model import main as pd_model
+from src.sensitivity import main as sensitivity
 from src.reporting import main as reporting
 from src.visualization import main as visualise
 
 
 def main() -> None:
-    """Execute all analysis stages in dependency order."""
+    """Execute every project stage in dependency order."""
     prepare()
     segment()
     sql_validate()
     simulate()
     risk_return()
     policy_grid()
-    sensitivity()
     pd_model()
+    sensitivity()
     reporting()
     visualise()
     print("\nPipeline complete. Review the README and outputs/ directory.")

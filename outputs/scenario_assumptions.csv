@@ -1,26 +1,31 @@
 assumption,value,unit,interpretation
 baseline_cli_increase_pct,0.25,share,Baseline illustrative simulation.
-policy_grid_cli_increases,0.1;0.15;0.25,shares,Grid assumptions.
-policy_grid_utilisation_cutoffs,0.5;0.6;0.7;0.8;0.9,shares,Grid assumptions on latest utilisation.
+policy_grid_cli_increases,0.1;0.15;0.25,shares,Exploratory grid assumptions.
+policy_grid_utilisation_cutoffs,0.5;0.6;0.7;0.8;0.9,shares,Exploratory grid assumptions on latest utilisation.
 spend_conversion,0.5,share,Assumed conversion from line/utilisation to incremental spend balance.
 annual_spend_turns,12,turns/year,Assumed annual transaction turns.
 revolve_share,0.5,share,Assumed fraction of incremental balance revolving.
 apr,0.15,annual rate,Assumed annual percentage rate.
 funding_cost,0.03,annual rate,Assumed funding cost.
 interchange_rate,0.0175,share of annual spend,Assumed interchange rate.
-loss_given_default,0.65,share,Assumed LGD.
-risk_limit_pd,0.15,next-month PD proxy,Illustrative risk cap; not a validated annual PD appetite.
-pd_multipliers,1;2;3,multipliers,Stress multipliers; capped at 100%.
-model_utilisation_cutoff,0.8,share,Latest utilisation threshold in holdout policy comparison.
-model_cli_increase_pct,0.1,share,Assumed initial increase in holdout policy comparison.
+loss_given_default,0.65,share,Assumed loss given default.
+risk_limit_pd,0.15,next-month PD proxy,Assumed 15% cap; not a calibrated annual-PD risk appetite.
+pd_multipliers,1;2;3,multipliers,Stress multipliers applied to next-month PD proxy; capped at 100%.
+model_utilisation_cutoff,0.8,share,Fixed before holdout evaluation; not tuned on the test set.
+model_cli_increase_pct,0.1,share,Assumed initial increase used in holdout policy comparison.
+model_requires_recent_clean,True,boolean,Exclude selected accounts with a positive repayment status in PAY_0, PAY_2 or PAY_3.
+pd_feature_allowlist,LIMIT_BAL;PAY_0;PAY_2;PAY_3;PAY_4;PAY_5;PAY_6;BILL_AMT1;BILL_AMT2;BILL_AMT3;BILL_AMT4;BILL_AMT5;BILL_AMT6;PAY_AMT1;PAY_AMT2;PAY_AMT3;PAY_AMT4;PAY_AMT5;PAY_AMT6;UTILISATION_LATEST;UTILISATION_AVG;PAYMENT_TO_BILL_LATEST;PAYMENT_TO_BILL_AVG;DELAYED_REPAYMENT_COUNT;MAX_DELAY;RECENT_CLEAN,columns,Explicit credit-behaviour-only model inputs.
+demographic_features_in_model,False,boolean,AGE SEX EDUCATION MARRIAGE and all columns derived from them are excluded.
+bootstrap_replicates,5000,replicates,Paired row bootstrap for policy-rate confidence intervals.
+bootstrap_seed,42,integer,Reproducibility seed for paired bootstrap.
 model_test_size,0.25,share,Stratified holdout fraction.
-random_state,42,integer,Reproducibility seed.
-pilot_treatment_share,0.5,share,Illustrative randomised treatment allocation; matched holdout receives the remainder.
+random_state,42,integer,Reproducibility seed for model split and estimator.
+pilot_treatment_share,0.5,share,Illustrative randomised treatment allocation; holdout receives the remainder.
 pilot_control_share,0.5,share,Illustrative randomised control allocation.
-stop_30dpd_gap,0.02,percentage-point share,Pause if treatment exceeds control by this amount.
-stop_30dpd_consecutive_reads,2,monthly reads,Required consecutive breaches before a pause.
-stop_realised_loss_budget_multiple,1.25,multiple,Pause if realised loss exceeds this share of approved test budget.
-stop_spend_realisation_floor,0.5,share of forecast,Spend realisation floor for the review point.
-stop_spend_review_days,60,days,Timing for the spend realisation review.
-minimum_monitoring_months,6,months,Lower end of recommended follow-up window.
-extended_monitoring_months,12,months,Upper end of recommended follow-up window.
+stop_30dpd_gap,0.02,rate difference,Assumed stop threshold if treatment 30+ DPD exceeds control.
+stop_30dpd_consecutive_reads,2,monthly reads,Assumed consecutive breaches before a pause.
+stop_realised_loss_budget_multiple,1.25,multiple,Assumed pause if realised loss exceeds this share of test budget.
+stop_spend_realisation_floor,0.5,share of forecast,Assumed spend realisation floor at review.
+stop_spend_review_days,60,days,Assumed timing for the spend realisation review.
+minimum_monitoring_months,6,months,Suggested minimum follow-up window.
+extended_monitoring_months,12,months,Suggested extended follow-up window.

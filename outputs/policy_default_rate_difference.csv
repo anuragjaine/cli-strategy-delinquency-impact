@@ -1,0 +1,2 @@
+difference_definition,difference_percentage_points,difference_ci_95_low_pp,difference_ci_95_high_pp,bootstrap_replicates,bootstrap_seed
+"model policy minus segment rule, percentage points",-0.4822134387351795,-1.1898823427893441,0.18046940796789113,5000,42

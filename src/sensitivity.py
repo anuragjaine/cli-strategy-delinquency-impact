@@ -1,4 +1,4 @@
-"""One-at-a-time tornado sensitivity for the risk-constrained pilot policy."""
+"""One-at-a-time tornado sensitivity for the model-assisted holdout scenario."""
 from __future__ import annotations
 
 import sys
@@ -74,7 +74,6 @@ def build_tornado(policy: pd.Series) -> pd.DataFrame:
 def make_tornado_chart(table: pd.DataFrame, path: Path) -> None:
     """Create a horizontal tornado chart around the baseline net benefit."""
     fig, ax = plt.subplots(figsize=(8.5, 5.0))
-    y = range(len(table))
     for position, row in enumerate(table.itertuples(index=False)):
         ax.barh(
             position,
@@ -83,24 +82,26 @@ def make_tornado_chart(table: pd.DataFrame, path: Path) -> None:
             alpha=0.80,
         )
     ax.axvline(0, linewidth=1)
-    ax.set_yticks(list(y), table["assumption"])
+    ax.set_yticks(range(len(table)), table["assumption"])
     ax.set_xlabel("Change in net benefit vs base (NT$ million)")
-    ax.set_title("One-at-a-time sensitivity — recommended pilot scenario")
+    ax.set_title("One-at-a-time sensitivity — model-assisted holdout scenario (not a recommendation)")
     fig.tight_layout()
     fig.savefig(path, dpi=180, bbox_inches="tight")
     plt.close(fig)
 
 
 def main() -> None:
-    """Generate tornado sensitivity outputs for the selected policy row."""
-    policy_path = OUTPUT_DIR / "policy_grid.csv"
-    if not policy_path.exists():
-        raise FileNotFoundError("Run python src/policy_grid.py first.")
-    grid = pd.read_csv(policy_path)
-    recommendation = grid.loc[grid["is_recommended"]]
-    if recommendation.empty:
-        raise RuntimeError("No Prime-segment policy passed the configured risk limit.")
-    table = build_tornado(recommendation.iloc[0])
+    """Generate tornado sensitivity outputs for the fixed model-assisted scenario."""
+    comparison_path = OUTPUT_DIR / "policy_model_comparison.csv"
+    if not comparison_path.exists():
+        raise FileNotFoundError("Run python src/pd_model.py first.")
+    comparison = pd.read_csv(comparison_path)
+    candidate = comparison.loc[comparison["policy"].str.startswith("Model PD:")]
+    if candidate.empty:
+        raise RuntimeError("The model-assisted holdout scenario is missing.")
+    source = candidate.iloc[0].copy()
+    source["default_rate_1x_proxy"] = source["observed_next_month_default_proxy"]
+    table = build_tornado(source)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     table.to_csv(OUTPUT_DIR / "sensitivity_tornado.csv", index=False)
     make_tornado_chart(table, OUTPUT_DIR / "sensitivity_tornado.png")

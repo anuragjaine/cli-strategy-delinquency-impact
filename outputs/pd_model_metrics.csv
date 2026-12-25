@@ -1,2 +1,2 @@
-model,train_accounts,test_accounts,feature_count,random_state,test_size,auc_roc,ks,brier_score
-Logistic regression,22500,7500,40,42,0.25,0.7561891016085395,0.4026469370816078,0.1410246201557153
+model,train_accounts,test_accounts,feature_count,feature_allowlist,demographics_included,random_state,test_size,auc_roc,ks,brier_score
+Logistic regression (credit-behaviour features only),22500,7500,26,LIMIT_BAL;PAY_0;PAY_2;PAY_3;PAY_4;PAY_5;PAY_6;BILL_AMT1;BILL_AMT2;BILL_AMT3;BILL_AMT4;BILL_AMT5;BILL_AMT6;PAY_AMT1;PAY_AMT2;PAY_AMT3;PAY_AMT4;PAY_AMT5;PAY_AMT6;UTILISATION_LATEST;UTILISATION_AVG;PAYMENT_TO_BILL_LATEST;PAYMENT_TO_BILL_AVG;DELAYED_REPAYMENT_COUNT;MAX_DELAY;RECENT_CLEAN,False,42,0.25,0.752918587288894,0.4038843704151578,0.14156501933639992

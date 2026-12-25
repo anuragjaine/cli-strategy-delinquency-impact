@@ -1,34 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="500" viewBox="0 0 900 500" role="img" aria-labelledby="title desc">
-<title id="title">One-at-a-time tornado sensitivity</title>
-<desc id="desc">Impact on net benefit relative to the base case for annual spend turns, PD multiplier, revolve share, APR and loss given default.</desc>
-<rect width="900" height="500" fill="#ffffff"/>
-<text x="42" y="42" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#202124">One-at-a-time sensitivity — pilot scenario</text>
-<text x="42" y="68" font-family="Arial, sans-serif" font-size="13" fill="#5f6368">Change in net benefit versus base case (NT$ million)</text>
-<line x1="500" y1="105" x2="500" y2="415" stroke="#30343b" stroke-width="1.5"/>
-<g font-family="Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="middle">
-<text x="280" y="445">−4</text><text x="390" y="445">−2</text><text x="500" y="445">0</text><text x="610" y="445">+2</text><text x="720" y="445">+4</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="510" viewBox="0 0 940 510" role="img" aria-labelledby="title desc">
+<title id="title">One-at-a-time sensitivity — model-assisted holdout scenario</title>
+<desc id="desc">Ranges in net benefit versus the base case for PD multiplier, LGD, APR, revolve share and annual spend turns. All inputs are assumptions; no policy is recommended.</desc>
+<rect width="940" height="510" fill="#ffffff"/>
+<text x="42" y="42" font-family="Arial,sans-serif" font-size="23" font-weight="700" fill="#202124">Sensitivity — model-assisted holdout scenario</text>
+<text x="42" y="68" font-family="Arial,sans-serif" font-size="13" fill="#5f6368">Change in net benefit versus base case (NT$ million)</text>
 <g stroke="#e5e7eb" stroke-width="1">
-<line x1="280" y1="100" x2="280" y2="420"/><line x1="390" y1="100" x2="390" y2="420"/><line x1="610" y1="100" x2="610" y2="420"/><line x1="720" y1="100" x2="720" y2="420"/>
+<line x1="228" y1="95" x2="228" y2="425"/><line x1="354" y1="95" x2="354" y2="425"/>
+<line x1="480" y1="95" x2="480" y2="425" stroke="#343a40" stroke-width="1.5"/>
+<line x1="606" y1="95" x2="606" y2="425"/><line x1="732" y1="95" x2="732" y2="425"/>
 </g>
-<g font-family="Arial, sans-serif" font-size="15" fill="#24292f">
-<text x="42" y="145">Annual spend turns</text>
-<text x="42" y="205">PD multiplier</text>
-<text x="42" y="265">Revolve share</text>
-<text x="42" y="325">APR</text>
-<text x="42" y="385">LGD</text>
+<g font-family="Arial,sans-serif" font-size="12" fill="#5f6368" text-anchor="middle">
+<text x="228" y="452">−1.2</text><text x="354" y="452">−0.6</text><text x="480" y="452">0</text><text x="606" y="452">+0.6</text><text x="732" y="452">+1.2</text>
 </g>
-<g>
-<rect x="367.7" y="125" width="264.6" height="26" rx="3" fill="#7f9db9"/>
-<rect x="260.1" y="185" width="239.9" height="26" rx="3" fill="#c46d62"/>
-<rect x="452.7" y="245" width="94.6" height="26" rx="3" fill="#7f9db9"/>
-<rect x="468.5" y="305" width="63.0" height="26" rx="3" fill="#7f9db9"/>
-<rect x="472.3" y="365" width="55.4" height="26" rx="3" fill="#7f9db9"/>
+<g font-family="Arial,sans-serif" font-size="15" fill="#24292f">
+<text x="42" y="142">PD multiplier (1x–3x)</text>
+<text x="42" y="202">LGD (50%–80%)</text>
+<text x="42" y="262">APR (10%–20%)</text>
+<text x="42" y="322">Revolve share (25%–75%)</text>
+<text x="42" y="382">Annual spend turns (6–18)</text>
 </g>
-<g font-family="Arial, sans-serif" font-size="11" fill="#5f6368">
-<text x="42" y="478">Low/high assumption changes, one at a time. All scenario inputs are illustrative assumptions.</text>
+<g fill="#7b9db9">
+<rect x="259.4" y="119" width="220.6" height="25" rx="3"/>
+<rect x="454.5" y="179" width="51.0" height="25" rx="3"/>
+<rect x="451.1" y="239" width="57.8" height="25" rx="3"/>
+<rect x="436.7" y="299" width="86.6" height="25" rx="3"/>
+<rect x="358.7" y="359" width="242.6" height="25" rx="3"/>
 </g>
-<g font-family="Arial, sans-serif" font-size="11" fill="#5f6368">
-<text x="645" y="121">range of net-benefit change</text>
+<g font-family="Arial,sans-serif" font-size="11" fill="#5f6368">
+<text x="42" y="484">Low-to-high assumption range; all sensitivity inputs are illustrative assumptions.</text>
+<text x="42" y="500">This is a scenario chart, not a policy recommendation or causal estimate.</text>
 </g>
 </svg>

@@ -1,13 +1,13 @@
-"""Unit tests for segmentation, simulation, economics and model features."""
+"""Unit tests for behavioural features, policy uncertainty and SQL parity."""
 import pandas as pd
 
 from src.cli_simulation import simulate_cli
 from src.risk_return import economics
-from src.segmentation import assign_risk_segment
 from src.policy_grid import build_policy_grid
 from src.sensitivity import build_tornado
 from src.sql_validation import validate_sql_counts
-from src.pd_model import get_feature_frame
+from src.pd_model import PD_FEATURE_ALLOWLIST, get_feature_frame, compare_test_policies
+from src.segmentation import assign_risk_segment
 
 
 def sample_frame() -> pd.DataFrame:
@@ -67,13 +67,16 @@ def test_policy_grid_has_expected_scenario_count_and_risk_cap() -> None:
     })
     grid = build_policy_grid(frame)
     assert len(grid) == 3 * 5 * 3
-    assert grid["is_recommended"].sum() <= 1
+    assert not grid["is_recommended"].any()
+    assert grid["recommendation_status"].str.startswith("No policy recommended").all()
     assert (grid.loc[grid["risk_limit_pass"], "default_rate_1x_proxy"] <= 0.15).all()
 
 
 def test_tornado_sensitivity_covers_five_assumptions() -> None:
-    policy = pd.Series({"incremental_spend_balance": 1_000_000,
-                        "default_rate_1x_proxy": 0.10})
+    policy = pd.Series({
+        "incremental_spend_balance": 1_000_000,
+        "default_rate_1x_proxy": 0.10,
+    })
     result = build_tornado(policy)
     assert set(result["assumption"]) == {
         "Annual spend turns", "Revolve share", "APR", "LGD", "PD multiplier"
@@ -83,25 +86,84 @@ def test_tornado_sensitivity_covers_five_assumptions() -> None:
 
 def test_sqlite_segmentation_counts_match_pandas() -> None:
     frame = pd.DataFrame({
-        "PAY_0": [0, 0, 0, 1],
-        "PAY_2": [0, 0, 0, 0],
-        "PAY_3": [0, 0, 0, 0],
-        "PAY_4": [0, 1, 2, 0],
-        "PAY_5": [0, 0, 0, 0],
-        "PAY_6": [0, 0, 0, 0],
+        "PAY_0": [0, 0, 0, 1], "PAY_2": [0, 0, 0, 0],
+        "PAY_3": [0, 0, 0, 0], "PAY_4": [0, 1, 2, 0],
+        "PAY_5": [0, 0, 0, 0], "PAY_6": [0, 0, 0, 0],
         "DELAYED_REPAYMENT_COUNT": [0, 1, 1, 1],
-        "MAX_DELAY": [0, 1, 2, 1],
-        "DEFAULT": [0, 0, 1, 1],
+        "MAX_DELAY": [0, 1, 2, 1], "DEFAULT": [0, 0, 1, 1],
         "UTILISATION_AVG": [0.1, 0.2, 0.3, 0.4],
     })
     result = validate_sql_counts(frame)
     assert result["counts_match"].all()
 
 
-def test_model_features_exclude_id_and_target() -> None:
-    frame = pd.DataFrame({"ID": [1, 2], "DEFAULT": [0, 1],
-                          "LIMIT_BAL": [100, 200], "AGE": [25, 40]})
-    features = get_feature_frame(frame)
-    assert "ID" not in features.columns
-    assert "DEFAULT" not in features.columns
-    assert set(features.columns) == {"LIMIT_BAL", "AGE"}
+def test_pd_features_use_only_behaviour_allowlist_and_exclude_demographics() -> None:
+    from src.config import BILL_COLS, PAYMENT_COLS, PAYMENT_STATUS_COLS
+
+    values = {column: [1.0, 2.0] for column in PD_FEATURE_ALLOWLIST}
+    values.update({
+        "ID": [101, 102], "DEFAULT": [0, 1],
+        "AGE": [22, 68], "SEX": [1, 2], "EDUCATION": [1, 3], "MARRIAGE": [1, 2],
+        "AGE_BUCKET": ["young", "older"], "SEX_LABEL": ["Male", "Female"],
+        "EDUCATION_LABEL": ["Graduate", "High school"],
+        "MARRIAGE_LABEL": ["Married", "Single"],
+        "SEX_Male": [1, 0], "SEX_Female": [0, 1],
+        "EDUCATION_Graduate": [1, 0], "MARRIAGE_Married": [1, 0],
+    })
+    features = get_feature_frame(pd.DataFrame(values))
+    assert tuple(features.columns) == PD_FEATURE_ALLOWLIST
+    forbidden = {
+        "AGE", "SEX", "EDUCATION", "MARRIAGE", "AGE_BUCKET", "SEX_LABEL",
+        "EDUCATION_LABEL", "MARRIAGE_LABEL", "SEX_Male", "SEX_Female",
+        "EDUCATION_Graduate", "MARRIAGE_Married",
+    }
+    assert forbidden.isdisjoint(features.columns)
+    assert set(features.columns) == {
+        "LIMIT_BAL", *PAYMENT_STATUS_COLS, *BILL_COLS, *PAYMENT_COLS,
+        "UTILISATION_LATEST", "UTILISATION_AVG", "PAYMENT_TO_BILL_LATEST",
+        "PAYMENT_TO_BILL_AVG", "DELAYED_REPAYMENT_COUNT", "MAX_DELAY", "RECENT_CLEAN",
+    }
+
+
+def test_model_policy_excludes_recent_delinquencies_and_reports_bootstrap_cis() -> None:
+    rows = []
+    for i in range(60):
+        rows.append({
+            "DEFAULT": int(i % 5 == 0),
+            "MODEL_PD": 0.10 if i < 40 else 0.30,
+            "RISK_SEGMENT": ["Prime", "Standard", "Subprime"][i % 3],
+            "UTILISATION_LATEST": 0.90,
+            "UTILISATION_AVG": 0.70,
+            "LIMIT_BAL": 100_000.0,
+            "RECENT_CLEAN": not (i < 40 and i % 4 == 0),
+        })
+    predictions = pd.DataFrame(rows)
+    comparison, difference, audit = compare_test_policies(predictions, n_bootstrap=300)
+
+    raw_total = audit.loc[
+        (audit["stage"] == "before_recent_late_exclusion") & (audit["segment"] == "TOTAL"),
+        "selected_accounts",
+    ].iloc[0]
+    raw_recent_late = audit.loc[
+        (audit["stage"] == "before_recent_late_exclusion") & (audit["segment"] == "TOTAL"),
+        "recent_late_accounts",
+    ].iloc[0]
+    final_total = audit.loc[
+        (audit["stage"] == "after_recent_late_exclusion") & (audit["segment"] == "TOTAL"),
+        "selected_accounts",
+    ].iloc[0]
+    final_recent_late = audit.loc[
+        (audit["stage"] == "after_recent_late_exclusion") & (audit["segment"] == "TOTAL"),
+        "recent_late_accounts",
+    ].iloc[0]
+    assert raw_total == 40
+    assert raw_recent_late > 0
+    assert final_total == raw_total - raw_recent_late
+    assert final_recent_late == 0
+    assert comparison["default_rate_ci_95_low"].notna().all()
+    assert comparison["default_rate_ci_95_high"].notna().all()
+    assert difference["difference_ci_95_low_pp"].notna().all()
+    assert difference["difference_ci_95_high_pp"].notna().all()
+    assert set(audit.loc[audit["stage"] == "before_recent_late_exclusion", "segment"]) == {
+        "Prime", "Standard", "Subprime", "TOTAL"
+    }

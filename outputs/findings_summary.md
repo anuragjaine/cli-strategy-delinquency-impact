@@ -1,31 +1,51 @@
 # Findings summary — official UCI workbook
 
-All values below are generated in the \`outputs/\` tables. Amounts are New Taiwan dollars (NT$).
+All results are from the official UCI workbook. Model metrics and policy rates below use a stratified 7,500-account holdout. Amounts in the economics tables are New Taiwan dollars (NT$).
 
-## Data and segments
+## Model performance
 
-- 30,000 borrowers; overall next-month default rate: 22.12%.
-- Prime: 19,931 borrowers; 11.71% next-month default rate.
-- Standard: 1,566 borrowers; 21.84% next-month default rate.
-- Subprime: 8,503 borrowers; 46.57% next-month default rate.
+- Logistic regression used 26 explicitly allow-listed credit-behaviour features; no demographic or derived demographic fields were included.
+- Train / test: 22,500 / 7,500; stratified split; seed 42.
+- AUC-ROC: 0.752919.
+- KS: 0.403884.
+- Brier score: 0.141565.
 
-## Risk-constrained policy grid candidate
+## Model-policy selection audit
 
-The 45-row policy grid marks Prime borrowers with latest utilisation >=80% and a 10% CLI as the conservative sample candidate. It selects 5,100 borrowers, has a 14.65% next-month default proxy against the illustrative 15% risk limit, and produces NT$3.66m net benefit at 1x. This falls to NT$1.48m at 2x and -NT$0.70m at 3x PD proxy. Full-drawdown net is NT$0.19m at 1x and -NT$11.12m at 3x.
+Before recent-late exclusion, 1,150 accounts met the fixed model policy (latest utilisation >=80%, predicted next-month PD <=15%):
 
-The same segment rule selects 1,265 accounts on the 7,500-account holdout, where the observed default rate is 15.18%, slightly above the 15% proxy limit. It is therefore not recommended for deployment as a segment-only rule.
+| Segment | Selected accounts | Late payment in latest 3 months |
+|---|---:|---:|
+| Prime | 1,150 | 0 |
+| Standard | 0 | 0 |
+| Subprime | 0 | 0 |
+| **Total** | **1,150** | **0** |
 
-## PD model and holdout policy comparison
+The policy excludes any selected borrower with a positive repayment-status value in PAY_0, PAY_2 or PAY_3. Since no selected account had a recent late payment, zero accounts were removed. The final model-policy cohort remains 1,150 accounts.
 
-- Logistic regression: AUC-ROC 0.7562; KS 0.4026; Brier score 0.1410 (7,500-account holdout).
-- Model-assisted policy (latest utilisation >=80%, predicted next-month PD <=15%): 937 test accounts; observed next-month default 13.66%; mean model PD 12.50%.
-- Model-assisted holdout net benefit: NT$0.809m at 1x, NT$0.377m at 2x and -NT$0.055m at 3x PD proxy.
-- Full-drawdown net: NT$0.122m at 1x and -NT$2.115m at 3x PD proxy.
+## Holdout policy rates and 95% bootstrap intervals
 
-## SQL parity
+| Policy | Accounts | Observed next-month default | 95% paired-bootstrap interval |
+|---|---:|---:|---:|
+| Prime segment rule; utilisation >=80% | 1,265 | 15.1779% | 13.1999%–17.1501% |
+| Model PD <=15%; utilisation >=80%; recent-clean | 1,150 | 14.6957% | 12.6671%–16.7827% |
 
-SQL and pandas account counts match exactly: Prime 19,931; Standard 1,566; Subprime 8,503. See \`sql_segmentation_validation.csv\`.
+Model-policy minus segment-rule difference: **−0.4822 percentage points**; 95% paired-bootstrap interval: **−1.1899 to +0.1805 percentage points** (5,000 replicates; seed 42). The interval crosses zero. The model-policy point estimate is below the assumed 15% cap, but its upper confidence bound is above it. The segment-rule point estimate is also above the cap. Therefore, no policy is recommended from this holdout.
 
-## Interpretation
+## Segments
 
-The proposed model-assisted rule is a candidate for a randomised, controlled test only, not a production recommendation. Its 15% risk limit applies to a next-month PD proxy, not true annual PD. Scenario revenues, APR, revolve share, funding cost, spend conversion and LGD are assumptions. The dataset contains no actual CLI treatment, so no causal CLI effect is estimated.
+| Segment | Accounts | Next-month default rate |
+|---|---:|---:|
+| Prime | 19,931 | 11.7104% |
+| Standard | 1,566 | 21.8391% |
+| Subprime | 8,503 | 46.5718% |
+
+## Economics and risk assumptions
+
+For the model-assisted holdout cohort, illustrative net benefit is NT$0.877m at 1x PD proxy, NT$0.352m at 2x and −NT$0.174m at 3x. Under full drawdown of the new limit, net benefit is approximately NT$0.049m at 1x and −NT$2.657m at 3x.
+
+The 15% cap and all economic inputs are assumptions. The one-month default label is used as an annual-PD proxy because annual outcome data is unavailable; this likely understates annual risk. The dataset contains no actual CLI assignment or post-increase behaviour, so no effect of a real CLI is identified.
+
+## Policy grid
+
+The 45-row full-sample grid is exploratory only. No row is marked as recommended. It is not used to tune the logistic model or its holdout policy thresholds.

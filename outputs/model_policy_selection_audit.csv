@@ -1,0 +1,9 @@
+stage,segment,selected_accounts,recent_late_accounts,observed_next_month_default_rate,mean_model_pd
+before_recent_late_exclusion,Prime,1150,0,0.14695652173913043,0.13097649533242461
+before_recent_late_exclusion,Standard,0,0,,
+before_recent_late_exclusion,Subprime,0,0,,
+before_recent_late_exclusion,TOTAL,1150,0,0.14695652173913043,0.13097649533242461
+after_recent_late_exclusion,Prime,1150,0,0.14695652173913043,0.13097649533242461
+after_recent_late_exclusion,Standard,0,0,,
+after_recent_late_exclusion,Subprime,0,0,,
+after_recent_late_exclusion,TOTAL,1150,0,0.14695652173913043,0.13097649533242461

@@ -79,23 +79,13 @@ def build_policy_grid(data: pd.DataFrame) -> pd.DataFrame:
                 })
 
     grid = pd.DataFrame(rows)
-    # Conservative pilot selection: prefer Prime; apply the strictest tested
-    # utilisation hurdle and smallest line step, subject to the PD-proxy cap.
-    chosen = grid.loc[
-        (grid["segment"] == "Prime")
-        & (grid["utilisation_cutoff"] == 0.90)
-        & (grid["cli_increase_pct"] == 0.10)
-        & (grid["risk_limit_pass"])
-    ]
-    if chosen.empty:
-        candidates = grid.loc[(grid["segment"] == "Prime") & grid["risk_limit_pass"]]
-        if not candidates.empty:
-            chosen_index = candidates.sort_values(
-                ["cli_increase_pct", "utilisation_cutoff"], ascending=[True, False]
-            ).index[0]
-            grid.loc[chosen_index, "is_recommended"] = True
-    else:
-        grid.loc[chosen.index[0], "is_recommended"] = True
+    # The grid uses the full historical sample and is exploratory only.
+    # Holdout policy confidence intervals do not establish that any candidate
+    # clears the assumed risk cap, so no row is marked as recommended.
+    grid["is_recommended"] = False
+    grid["recommendation_status"] = (
+        "No policy recommended: exploratory grid; holdout risk intervals cross the assumed cap"
+    )
     return grid
 
 
@@ -111,11 +101,10 @@ def main() -> None:
         "default_rate_1x_proxy", "incremental_credit_line", "incremental_spend_balance",
         "net_benefit_1x", "net_benefit_2x", "net_benefit_3x", "breakeven_pd",
         "full_drawdown_net_1x", "full_drawdown_net_3x", "risk_limit_pd",
-        "risk_limit_pass", "is_recommended",
+        "risk_limit_pass", "is_recommended", "recommendation_status",
     ]
     grid[output_columns].to_csv(OUTPUT_DIR / "policy_grid.csv", index=False)
-    print("Risk-constrained recommendation:")
-    print(grid.loc[grid["is_recommended"]].to_string(index=False))
+    print("No policy is marked as recommended. The grid is exploratory; review the holdout policy CIs.")
 
 
 if __name__ == "__main__":
